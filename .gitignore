@@ -1,0 +1,15 @@
+# Windows / Office
+Thumbs.db
+desktop.ini
+~$*
+*.tmp
+# MELSOFT temporary / backup files
+*.bak
+*.BAK
+*.gx3.lck
+*.lock
+# Python
+__pycache__/
+*.pyc
+# local push log
+push_log.txt

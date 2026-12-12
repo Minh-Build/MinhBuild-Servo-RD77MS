@@ -1,0 +1,227 @@
+#
+# P00_Common - system, servo ON, reset, stop, home, JOG, lesson start/stop, positioning start handler
+# R02CPU + RD77MS16 (start I/O 0000). Axis1/2 = MR-J4-B, Axis3 = virtual servo (master).
+# Units: position 0.1 um (10000 = 1 mm), speed 0.01 mm/min (100 = 1 mm/min)
+#
+; ===== P00 COMMON: initial values at first scan (edit D registers here) =====
+LD SM402
+DMOV K100000 D20
+DMOV K300000 D24
+DMOV K600000 D26
+DMOV K1 D410
+DMOV K2 D412
+MOV K1 D0
+; PLC READY [Y0] ON while CPU is RUN (module checks parameters at OFF->ON)
+LD SM400
+OUT Y0
+; All axis servo ON [Y1] by command M10 (keep M10 ON). Needs module READY [X0]
+LD M10
+AND X0
+OUT Y1
+; M0 = system ready: module READY, synchronization flag, servo ON
+LD X0
+AND X1
+AND Y1
+OUT M0
+; M1 = all axes standby (axis 1,2,3 BUSY OFF and no start signal)
+LDI X10
+ANI X11
+ANI X12
+ANI Y10
+ANI Y11
+ANI Y12
+OUT M1
+; M2 = error detected on any axis ([Md.31] Status b13)
+LD U0\G2417.D
+OR U0\G2517.D
+OR U0\G2617.D
+OUT M2
+; Monitor: command position value [Md.20] axis1/2/3 -> D100/D102/D104
+LD SM400
+DMOV U0\G2400 D100
+DMOV U0\G2500 D102
+DMOV U0\G2600 D104
+MOV U0\G2406 D120
+MOV U0\G2506 D121
+MOV U0\G2606 D122
+MOV U0\G2409 D130
+MOV U0\G2509 D131
+MOV U0\G2609 D132
+; ===== Error reset (M11 pulse command, self-reset) =====
+LD M11
+MOV K1 U0\G4302
+MOV K1 U0\G4402
+MOV K1 U0\G4502
+RST M11
+; ===== Stop all axes (M12 command): axis stop 0.2 s, end synchronous control, end lesson =====
+LD M12
+SET M5
+RST M40
+RST M12
+LD M5
+OUT T0 K2
+MOV K1 U0\G30100
+MOV K1 U0\G30110
+MOV K1 U0\G30120
+MOV K0 D300
+LD T0
+MOV K0 U0\G30100
+MOV K0 U0\G30110
+MOV K0 U0\G30120
+RST M5
+; Lesson stop command M31 = stop all
+LD M31
+SET M12
+RST M31
+; Automatic stop of the lesson when any axis has an error
+LD M2
+AND M40
+SET M12
+; ===== Home position (data set method, start No.9001) for axis 1,2,3 (M13) =====
+LD M13
+AND M0
+AND M1
+ANI M40
+MOV K9001 D50
+MOV K9001 D51
+MOV K9001 D52
+SET M50
+SET M51
+SET M52
+LD M13
+RST M13
+; ===== Lesson start (M30): copy lesson No. D0 -> D1, set M40 =====
+LD M30
+AND M0
+AND M1
+ANI M40
+ANI M2
+MOV D0 D1
+SET M40
+LD M30
+RST M30
+; ===== Synchronous control start [Cd.380]: single writer, bits set by lessons in D300 =====
+LD SM400
+MOV D300 U0\G36320
+; ===== JOG: M7 = JOG allowed axis1 (no lesson, or gantry lesson 3), M8 = axis2/3 (no lesson) =====
+LDI M40
+OR M300
+OUT M7
+LDI M40
+OUT M8
+; JOG requests -> M60..M65 (lesson master/conveyor run bits are OR-ed here)
+LD M20
+ANI M21
+AND M0
+AND M7
+OR M606
+OUT M60
+LD M21
+ANI M20
+AND M0
+AND M7
+OUT M61
+LD M22
+ANI M23
+AND M0
+AND M8
+OUT M62
+LD M23
+ANI M22
+AND M0
+AND M8
+OUT M63
+LD M24
+ANI M25
+AND M0
+AND M8
+OR M406
+OR M506
+OUT M64
+LD M25
+ANI M24
+AND M0
+AND M8
+OUT M65
+; JOG speed [Cd.17]: axis1 = D26 in lesson 6 (conveyor), else D20
+LDI M600
+DMOV D20 U0\G4318
+LD M600
+DMOV D26 U0\G4318
+LD SM400
+DMOV D20 U0\G4418
+; JOG speed axis3: D24 when master runs in lesson 4/5, else D20
+LDI M400
+ANI M500
+DMOV D20 U0\G4518
+LD M400
+OR M500
+DMOV D24 U0\G4518
+; JOG start [Cd.181]/[Cd.182] axis1 (n=0), axis2 (n=1), axis3 (n=2)
+LD M60
+MOV K1 U0\G30101
+LDI M60
+MOV K0 U0\G30101
+LD M61
+MOV K1 U0\G30102
+LDI M61
+MOV K0 U0\G30102
+LD M62
+MOV K1 U0\G30111
+LDI M62
+MOV K0 U0\G30111
+LD M63
+MOV K1 U0\G30112
+LDI M63
+MOV K0 U0\G30112
+LD M64
+MOV K1 U0\G30121
+LDI M64
+MOV K0 U0\G30121
+LD M65
+MOV K1 U0\G30122
+LDI M65
+MOV K0 U0\G30122
+; ===== Positioning start handler axis1: M50 request, D50 start No. =====
+LD M50
+ANI X10
+ANI Y10
+MOV D50 U0\G4300
+SET Y10
+LD M50
+RST M50
+; Start signal OFF after BUSY ON, start complete (b14) or error (b13)
+LD Y10
+LD X10
+OR U0\G2417.E
+OR U0\G2417.D
+ANB
+RST Y10
+; ===== Positioning start handler axis2: M51 / D51 =====
+LD M51
+ANI X11
+ANI Y11
+MOV D51 U0\G4400
+SET Y11
+LD M51
+RST M51
+LD Y11
+LD X11
+OR U0\G2517.E
+OR U0\G2517.D
+ANB
+RST Y11
+; ===== Positioning start handler axis3: M52 / D52 =====
+LD M52
+ANI X12
+ANI Y12
+MOV D52 U0\G4500
+SET Y12
+LD M52
+RST M52
+LD Y12
+LD X12
+OR U0\G2617.E
+OR U0\G2617.D
+ANB
+RST Y12

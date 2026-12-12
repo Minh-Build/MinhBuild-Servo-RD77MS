@@ -1,0 +1,67 @@
+#
+# P10 Lesson 1: multiple axes simultaneous start (start No.9004)
+#
+; ===== LESSON 1: SIMULTANEOUS START - axis1 and axis2 start at the same time =====
+LD= D1 K1
+AND M40
+OUT M100
+; Write positioning data at lesson start (buffer memory, data No.1 and No.2)
+; Axis1 No.1: ABS linear 1 (01H), complete, 100.0 mm, 3000.00 mm/min, dwell 500 ms
+LDP M100
+MOV H0100 U0\G6000
+MOV K0 U0\G6001
+MOV K500 U0\G6002
+MOV K0 U0\G6003
+DMOV K300000 U0\G6004
+DMOV K1000000 U0\G6006
+; Axis1 No.2: ABS linear 1 back to 0.0 mm
+LDP M100
+MOV H0100 U0\G6010
+MOV K0 U0\G6011
+MOV K500 U0\G6012
+MOV K0 U0\G6013
+DMOV K300000 U0\G6014
+DMOV K0 U0\G6016
+; Axis2 No.1: ABS linear 1, 50.0 mm, 1500.00 mm/min (same travel time as axis1)
+LDP M100
+MOV H0100 U0\G7000
+MOV K0 U0\G7001
+MOV K500 U0\G7002
+MOV K0 U0\G7003
+DMOV K150000 U0\G7004
+DMOV K500000 U0\G7006
+; Axis2 No.2: ABS linear 1 back to 0.0 mm
+LDP M100
+MOV H0100 U0\G7010
+MOV K0 U0\G7011
+MOV K500 U0\G7012
+MOV K0 U0\G7013
+DMOV K150000 U0\G7014
+DMOV K0 U0\G7016
+; Select data No.: M102 OFF = go (No.1), M102 ON = return (No.2)
+LD M100
+ANI M102
+MOV K1 D101
+LD M100
+AND M102
+MOV K2 D101
+; Start: [Cd.30] own data No., [Cd.31] axis2 data No., [Cd.43] = 2 axes with axis2 (H0200_0001), start No.9004
+LD M100
+ANI M101
+AND M1
+MOV D101 U0\G4340
+MOV D101 U0\G4341
+DMOV H2000001 U0\G4368
+MOV K9004 D50
+SET M50
+SET M101
+; Wait 0.3 s (BUSY ON), then wait until all axes standby, then change direction and repeat
+LD M101
+OUT T10 K3
+LD T10
+AND M1
+FF M102
+RST M101
+; Lesson end: clear flags
+LDI M100
+RST M101

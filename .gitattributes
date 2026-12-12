@@ -1,0 +1,18 @@
+# MELSOFT projects and media: binary (never convert line endings, no text diff)
+*.gx3   binary
+*.mtw   binary
+*.pptx  binary
+*.png   binary
+*.jpg   binary
+*.pdf   binary
+# GX Works3 XML is UTF-16 and MELSOFT CSV is cp1252 with CRLF: keep bytes exactly
+*.xml   -text diff
+*.csv   -text diff
+# Windows scripts must keep CRLF
+*.bat   text eol=crlf
+*.ps1   -text
+*.vbs   text eol=crlf
+# Plain text sources
+*.txt   text
+*.md    text
+*.py    text eol=lf

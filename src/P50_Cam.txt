@@ -1,0 +1,74 @@
+#
+# P50 Lesson 5: electronic cam. Master = axis3 (virtual), axis1 and axis2 follow cam No.1 (pick & place)
+# Cam cycle = 100.0 mm of master. Axis1 stroke 80.0 mm, axis2 stroke 40.0 mm (same cam, different stroke)
+#
+; ===== LESSON 5: ELECTRONIC CAM - axis1/axis2 follow cam No.1 driven by virtual master axis3 =====
+LD= D1 K5
+AND M40
+AND M15
+OUT M500
+; Axis1 (base 36400): main input = axis3, gear 1/1, no clutch, cam No.1, length 100.0 mm, stroke 80.0 mm
+LD M500
+ANI M503
+MOV K3 U0\G36400
+MOV K0 U0\G36401
+MOV H1 U0\G36402
+DMOV K1 U0\G36404
+DMOV K1 U0\G36406
+MOV H0 U0\G36408
+MOV K0 U0\G36460
+MOV H0 U0\G36470
+DMOV K1000000 U0\G36472
+MOV K1 U0\G36474
+DMOV K800000 U0\G36476
+LD M500
+ANI M503
+MOV K1 U0\G36500
+MOV K1 U0\G36502
+MOV K0 U0\G36503
+MOV K1 U0\G36504
+DMOV K0 U0\G36506
+DMOV K0 U0\G36512
+; Axis2 (base 36600): same cam No.1, stroke 40.0 mm
+LD M500
+ANI M503
+MOV K3 U0\G36600
+MOV K0 U0\G36601
+MOV H1 U0\G36602
+DMOV K1 U0\G36604
+DMOV K1 U0\G36606
+MOV H0 U0\G36608
+MOV K0 U0\G36660
+MOV H0 U0\G36670
+DMOV K1000000 U0\G36672
+MOV K1 U0\G36674
+DMOV K400000 U0\G36676
+LD M500
+ANI M503
+MOV K1 U0\G36700
+MOV K1 U0\G36702
+MOV K0 U0\G36703
+MOV K1 U0\G36704
+DMOV K0 U0\G36706
+DMOV K0 U0\G36712
+; Start synchronous control of axis1 and axis2
+LD M500
+ANI M503
+AND M1
+SET D300.0
+SET D300.1
+SET M503
+LD= U0\G2409 K15
+AND= U0\G2509 K15
+AND M500
+OUT M504
+; Monitor: cam axis position value per cycle [Md.407] axis1 -> D510 (0..1000000 = 0..100.0 mm)
+LD M504
+DMOV U0\G42812 D510
+; Master run: M501 ON -> axis3 JOG forward at D24
+LD M501
+AND M504
+OUT M506
+LDI M500
+RST M503
+RST M501

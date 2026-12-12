@@ -1,0 +1,89 @@
+#
+# P30 Lesson 3: gantry (tandem) - axis2 follows axis1 1:1 by advanced synchronous control
+# Input: servo input axis 1 ([Pr.300]=1 command position). Output: axis2, linear cam (cam No.0)
+#
+; ===== LESSON 3: GANTRY - axis2 is synchronized 1:1 with axis1 =====
+LD= D1 K3
+AND M40
+OUT M300
+; Axis1 positioning data No.1 (100.0 mm) / No.2 (0.0 mm) for manual moves in gantry mode
+LDP M300
+MOV H0100 U0\G6000
+MOV K0 U0\G6002
+DMOV K300000 U0\G6004
+DMOV K1000000 U0\G6006
+MOV H0100 U0\G6010
+MOV K0 U0\G6012
+DMOV K300000 U0\G6014
+DMOV K0 U0\G6016
+; Synchronous parameters of axis2 (n=1, base 36600): main input = servo input axis 1, gear 1/1, no clutch
+LD M300
+ANI M303
+MOV K1 U0\G36600
+MOV K0 U0\G36601
+MOV H1 U0\G36602
+DMOV K1 U0\G36604
+DMOV K1 U0\G36606
+MOV H0 U0\G36608
+MOV K0 U0\G36660
+; Output axis: linear cam No.0, cam length 100.0 mm = stroke 100.0 mm (1:1)
+LD M300
+ANI M303
+MOV H0 U0\G36670
+DMOV K1000000 U0\G36672
+MOV K0 U0\G36674
+DMOV K1000000 U0\G36676
+; Initial position: per cycle = 0, cam reference = present position (no jump at start)
+LD M300
+ANI M303
+MOV K1 U0\G36700
+MOV K1 U0\G36702
+MOV K0 U0\G36703
+MOV K1 U0\G36704
+DMOV K0 U0\G36706
+DMOV K0 U0\G36712
+; Start synchronous control of axis2 ([Cd.380] bit1)
+LD M300
+ANI M303
+AND M1
+DMOV U0\G2450 D140
+DMOV U0\G2550 D142
+D- D140 D142 D146
+SET D300.1
+SET M303
+; M304 = axis2 in synchronous control ([Md.26] = 15)
+LD= U0\G2509 K15
+AND M300
+OUT M304
+; Gantry deviation check: (actual pos axis1 - axis2) - offset at start, over 0.5 mm -> stop all
+LD M304
+DMOV U0\G2450 D140
+DMOV U0\G2550 D142
+D- D140 D142 D144
+D- D144 D146 D144
+LD M304
+LDD> D144 K5000
+ORD< D144 K-5000
+ANB
+SET M305
+SET M12
+; Manual move of the gantry: M301 -> 100.0 mm, M302 -> 0.0 mm (JOG axis1 is also allowed)
+LD M301
+AND M304
+ANI X10
+ANI Y10
+MOV K1 D50
+SET M50
+LD M302
+AND M304
+ANI X10
+ANI Y10
+MOV K2 D50
+SET M50
+LD M301
+OR M302
+RST M301
+RST M302
+; Lesson end: clear flags (D300 is cleared by the stop routine)
+LDI M300
+RST M303

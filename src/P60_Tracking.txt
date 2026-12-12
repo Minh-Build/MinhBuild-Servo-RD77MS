@@ -1,0 +1,93 @@
+#
+# P60 Lesson 6: conveyor tracking (glue dispenser on a moving conveyor)
+# Axis1 = conveyor (runs continuously, JOG at speed D26). Axis2 = glue head along the conveyor.
+# Product sensor (X20, or simulated every 4 s with M602) -> clutch ON -> axis2 follows cam No.2 for 300.0 mm
+# of conveyor travel (one-shot clutch OFF), then waits for the next product.
+#
+; ===== LESSON 6: CONVEYOR TRACKING - glue head follows the product on the moving conveyor =====
+LD= D1 K6
+AND M40
+AND M15
+OUT M600
+; Axis2 (base 36600): main input = servo input axis 1 (conveyor), gear 1/1
+LD M600
+ANI M603
+MOV K1 U0\G36600
+MOV K0 U0\G36601
+MOV H1 U0\G36602
+DMOV K1 U0\G36604
+DMOV K1 U0\G36606
+MOV K0 U0\G36660
+; Clutch: ON at leading edge of [Cd.400], OFF one-shot after 300.0 mm (H0012), reference = after composite gear
+LD M600
+ANI M603
+MOV H12 U0\G36608
+MOV K0 U0\G36609
+DMOV K0 U0\G36612
+DMOV K3000000 U0\G36616
+MOV K0 U0\G36618
+; Cam No.2, cam length 300.0 mm of conveyor, stroke 150.0 mm
+LD M600
+ANI M603
+MOV H0 U0\G36670
+DMOV K3000000 U0\G36672
+MOV K2 U0\G36674
+DMOV K1500000 U0\G36676
+MOV K1 U0\G36700
+MOV K1 U0\G36702
+MOV K0 U0\G36703
+MOV K1 U0\G36704
+DMOV K0 U0\G36706
+DMOV K0 U0\G36712
+; Start synchronous control of axis2
+LD M600
+ANI M603
+AND M1
+SET D300.1
+SET M603
+LD= U0\G2509 K15
+AND M600
+OUT M604
+; Conveyor run: M601 ON -> axis1 JOG forward at D26 (only when axis2 is synchronized)
+LD M601
+AND M604
+OUT M606
+; Simulated product sensor (M602 ON): one product every 4.0 s
+LD M606
+AND M602
+ANI T60
+OUT T60 K40
+; Product detected (real sensor X20 or simulation) -> clutch command [Cd.400] = 1 for 0.2 s (leading edge)
+; (the module reads [Cd.400] every operation cycle, so a 1-scan pulse is too short)
+LD M606
+LDP X20
+OR T60
+ANB
+SET M607
+LD M607
+OUT T61 K2
+LD T61
+RST M607
+LD M607
+MOV K1 U0\G44100
+LDI M607
+AND M600
+MOV K0 U0\G44100
+; Clutch status [Md.420] axis2 -> M608, cam position per cycle [Md.407] axis2 -> D610
+LD M600
+MOV U0\G42868 D608
+DMOV U0\G42852 D610
+LD= D608 K1
+AND M600
+OUT M608
+; Glue gun ON (M610) while clutch is ON and cam position is in the synchronized zone 60.0 .. 180.0 mm
+LD M608
+ANDD>= D610 K600000
+ANDD< D610 K1800000
+OUT M610
+; Count glued products
+LDP M610
+INC D612
+LDI M600
+RST M603
+RST M601
